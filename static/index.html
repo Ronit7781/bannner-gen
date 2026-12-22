@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banner and Emailer Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#eef2f4;--panel:#fff;--ink:#0e1b24;--muted:#46596a;--line:#d3dce1;--accent:#0b7a75;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "IBM Plex Sans",Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:32px 24px 56px}
+h1{font:700 32px/1.15 Sora,Arial,sans-serif;margin:0 0 8px}
+.lead{margin:0 0 24px;color:var(--muted);max-width:62ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:20px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+textarea,input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+#req{min-height:110px;font-size:18px;resize:vertical}
+input[type=color]{padding:2px;height:44px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--accent)}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+button{font:inherit;font-weight:600;border-radius:6px;min-height:44px;padding:0 20px;cursor:pointer;border:1px solid var(--accent)}
+.primary{background:var(--accent);color:#fff;margin-top:18px}
+.primary[disabled]{opacity:.6;cursor:wait}
+.ghost{background:#fff;color:var(--accent)}
+.ghost[disabled]{opacity:.5;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+#status{font-weight:600}
+#status.ok{color:var(--accent)}
+#status.bad{color:var(--bad)}
+#meta{color:var(--muted);font-size:14px}
+#errors{margin:8px 0 0;padding-left:20px;color:var(--bad)}
+.stage{background:#fff;border:1px dashed var(--line);border-radius:8px;padding:20px;overflow:auto;min-height:200px}
+iframe{border:0;display:block;background:#fff}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.thumb{position:relative}
+.thumb img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.thumb button{position:absolute;top:-8px;right:-8px;min-height:24px;width:24px;padding:0;border-radius:50%;background:#fff;color:var(--bad);border:1px solid var(--line);font-size:14px;line-height:1}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--muted);margin:0 0 12px;font-weight:400}
+.check input{width:auto;margin-top:4px}
+[hidden]{display:none!important}
+.empty{color:var(--muted);margin:0}
+.badge{font-size:13px;color:var(--muted);margin:14px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Banner and Emailer Generator</h1>
+<p class="lead">Type what you need in plain words. The backend works out the type and size, an AI model writes the HTML and CSS, and code checks it before it appears here.</p>
+
+<form class="panel" id="form">
+<label for="req">What do you need?</label>
+<textarea id="req" maxlength="500" required placeholder="Example: Leaderboard banner 728x90 for our winter jacket sale, 30% off until Sunday"></textarea>
+<div class="chips" aria-label="Examples">
+<button class="chip" type="button">Banner 300x250 for a grand opening this Saturday</button>
+<button class="chip" type="button">Welcome email for new gym members</button>
+<button class="chip" type="button">Leaderboard banner 970x250 for a summer sale</button>
+</div>
+<details>
+<summary>More options</summary>
+<div class="grid">
+<div><label for="kind">Type</label><select id="kind"><option value="">Detect from my text</option><option value="banner">Web banner</option><option value="email">HTML email</option></select></div>
+<div><label for="width">Width (px)</label><input id="width" type="number" min="100" max="1200" placeholder="Auto"></div>
+<div><label for="height">Height (px)</label><input id="height" type="number" min="50" max="1200" placeholder="Auto"></div>
+<div><label for="color">Brand color</label><input id="color" type="color" value="#0b7a75"></div>
+<div><label for="button">Button text</label><input id="button" maxlength="24" value="Learn more"></div>
+<div><label for="images">Images</label><select id="images"><option value="">Auto (1 banner, 2 email)</option><option value="0">None</option><option value="1">1 image</option><option value="2">2 images</option></select></div>
+</div>
+<div class="grid">
+<div><label for="headline">Main heading (optional)</label><input id="headline" maxlength="80" placeholder="Written for you if empty"></div>
+<div><label for="sub">Subheading (optional)</label><input id="sub" maxlength="160" placeholder="Written for you if empty"></div>
+</div>
+<label for="files" style="margin-top:12px">Upload images from your computer (up to 2)</label>
+<input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+<div class="thumbs" id="thumbs"></div>
+<p class="badge" id="uploadNote">Pictures are resized in your browser. They are never sent to the AI model, only placed into the result.</p>
+<label for="urls" style="margin-top:12px">Or paste image links (one per line)</label>
+<textarea id="urls" rows="2" placeholder="https://example.com/photo1.jpg"></textarea>
+<p class="badge">Without links, banners get simple drawn graphics and emails get placeholder images you can swap.</p>
+</details>
+<button class="primary" id="go" type="submit">Generate</button>
+<p class="badge" id="mode"></p>
+</form>
+
+<section class="panel" aria-live="polite">
+<div class="bar">
+<div><div id="status">Nothing generated yet</div><div id="meta"></div><ul id="errors" hidden></ul></div>
+<div><button class="ghost" id="copy" type="button" disabled>Copy HTML</button> <button class="ghost" id="download" type="button" disabled>Download</button></div>
+</div>
+<label class="check" id="hostRow" hidden><input type="checkbox" id="hostPh" checked><span>Email apps block embedded pictures. For emails with uploaded images, Copy and Download use <code>https://your-site.com/image-1.jpg</code> in place of each image. Upload your pictures to a host and put the real links there.</span></label>
+<div class="stage" id="stage"><p class="empty">Your result appears here at its real size.</p></div>
+</section>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let lastHtml = "";
+let uploads = [], lastKind = "";
+const SAFE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+async function fileToDataUrl(file) {
+  if (!SAFE_TYPES.includes(file.type)) throw new Error(`${file.name} is not a PNG, JPEG, WebP or GIF image.`);
+  if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than 10 MB.`);
+  const bitmap = await createImageBitmap(file);
+  const type = file.type === "image/png" || file.type === "image/gif" ? "image/png" : "image/jpeg";
+  for (const side of [1200, 800, 500]) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL(type, 0.85);
+    if (url.length <= 1900000) return url;
+  }
+  throw new Error(`${file.name} is too large even after resizing.`);
+}
+function renderThumbs() {
+  $("thumbs").replaceChildren(...uploads.map((src, i) => {
+    const box = document.createElement("div"); box.className = "thumb";
+    const img = document.createElement("img"); img.src = src; img.alt = `Uploaded image ${i + 1}`;
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "\u00d7";
+    remove.setAttribute("aria-label", `Remove image ${i + 1}`);
+    remove.addEventListener("click", () => { uploads.splice(i, 1); renderThumbs(); });
+    box.append(img, remove); return box;
+  }));
+  if (!uploads.length) $("files").value = "";
+}
+$("files").addEventListener("change", async (e) => {
+  const files = [...e.target.files]; uploads = [];
+  $("uploadNote").textContent = files.length > 2 ? "Only the first 2 images are used." : "Pictures are resized in your browser. They are never sent to the AI model, only placed into the result.";
+  for (const file of files.slice(0, 2)) {
+    try { uploads.push(await fileToDataUrl(file)); } catch (err) { $("uploadNote").textContent = err.message; }
+  }
+  renderThumbs();
+});
+function exportHtml() {
+  if (lastKind === "email" && $("hostPh").checked) { let n = 0; return lastHtml.replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+/g, () => `https://your-site.com/image-${++n}.jpg`); }
+  return lastHtml;
+}
+function afterResult(kind) { lastKind = kind; $("hostRow").hidden = !(kind === "email" && /data:image\//.test(lastHtml)); }
+
+fetch("/api/health").then(r => r.json()).then(d => {
+  $("mode").textContent = d.mode === "demo" ? "Demo mode: no API key is set, so a fixed template is used." : "Live mode: using the Claude API.";
+});
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("req").value = c.textContent; $("req").focus(); }));
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = { description: $("req").value, brand_color: $("color").value, button_text: $("button").value || "Learn more" };
+  if ($("kind").value) body.kind = $("kind").value;
+  if ($("width").value) body.width = +$("width").value;
+  if ($("height").value) body.height = +$("height").value;
+  if ($("images").value) body.images = +$("images").value;
+  if ($("headline").value.trim()) body.headline = $("headline").value.trim();
+  if ($("sub").value.trim()) body.subheadline = $("sub").value.trim();
+  const urls = $("urls").value.split(/\s+/).filter(Boolean).slice(0, 2);
+  const sources = [...uploads, ...urls].slice(0, 2);
+  if (sources.length) body.image_urls = sources;
+  $("go").disabled = true; $("go").textContent = "Generating...";
+  $("status").className = ""; $("status").textContent = "Reading your request, generating and checking...";
+  $("meta").textContent = ""; $("errors").hidden = true;
+  try {
+    const res = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const raw = await res.text();
+    let data = null;
+    try { data = JSON.parse(raw); } catch (_) {}
+    if (!res.ok || !data) {
+      const detail = data && typeof data.detail === "string" ? data.detail
+        : res.status === 422 ? "Check your inputs: describe what you need in at least 10 characters, keep sizes between 100 and 1200 px, and start image links with https://."
+        : `The server answered with status ${res.status}${raw ? ": " + raw.slice(0, 120) : " and an empty response"}. Check the terminal where uvicorn is running.`;
+      throw new Error(detail);
+    }
+    lastHtml = data.html;
+    afterResult(data.kind);
+    $("status").className = data.valid ? "ok" : "bad";
+    $("status").textContent = data.valid ? "Passed all checks" : "Some checks failed";
+    $("meta").textContent = `${data.kind === "email" ? "HTML email" : "Web banner"}, ${data.width} x ${data.height}px, ${data.attempts} attempt${data.attempts > 1 ? "s" : ""}`;
+    $("errors").replaceChildren(...data.errors.map(t => Object.assign(document.createElement("li"), { textContent: t })));
+    $("errors").hidden = data.errors.length === 0;
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "");
+    frame.title = "Generated result";
+    frame.width = data.width; frame.height = data.kind === "email" ? Math.max(data.height, 400) : data.height;
+    frame.srcdoc = data.html;
+    $("stage").replaceChildren(frame);
+    $("copy").disabled = $("download").disabled = false;
+  } catch (err) {
+    $("status").className = "bad";
+    $("status").textContent = err instanceof TypeError ? "Could not reach the server. Open the app at http://localhost:8000 (not as a file) and check that uvicorn is running." : err.message;
+  } finally {
+    $("go").disabled = false; $("go").textContent = "Generate";
+  }
+});
+$("copy").addEventListener("click", async () => { await navigator.clipboard.writeText(exportHtml()); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy HTML", 1500); });
+$("download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([exportHtml()], { type: "text/html" }));
+  a.download = "generated.html"; a.click(); URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>

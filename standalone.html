@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banner and Emailer Generator (standalone)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#eef2f4;--panel:#fff;--ink:#0e1b24;--muted:#46596a;--line:#d3dce1;--accent:#0b7a75;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "IBM Plex Sans",Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:32px 24px 56px}
+h1{font:700 32px/1.15 Sora,Arial,sans-serif;margin:0 0 8px}
+.lead{margin:0 0 24px;color:var(--muted);max-width:62ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:20px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+textarea,input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+#req{min-height:110px;font-size:18px;resize:vertical}
+input[type=color]{padding:2px;height:44px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;min-height:36px}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+button{font:inherit;font-weight:600;border-radius:6px;min-height:44px;padding:0 20px;cursor:pointer;border:1px solid var(--accent)}
+.primary{background:var(--accent);color:#fff;margin-top:18px}
+.primary[disabled]{opacity:.6;cursor:wait}
+.ghost{background:#fff;color:var(--accent)}
+.ghost[disabled]{opacity:.5;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+#status{font-weight:600}#status.ok{color:var(--accent)}#status.bad{color:var(--bad)}
+#meta,.note{color:var(--muted);font-size:14px}
+#errors{margin:8px 0 0;padding-left:20px;color:var(--bad)}
+.stage{background:#fff;border:1px dashed var(--line);border-radius:8px;padding:20px;overflow:auto;min-height:200px}
+iframe{border:0;display:block;background:#fff}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.thumb{position:relative}
+.thumb img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.thumb button{position:absolute;top:-8px;right:-8px;min-height:24px;width:24px;padding:0;border-radius:50%;background:#fff;color:var(--bad);border:1px solid var(--line);font-size:14px;line-height:1}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--muted);margin:0 0 12px;font-weight:400}
+.check input{width:auto;margin-top:4px}
+[hidden]{display:none!important}
+.empty{color:var(--muted);margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Banner and Emailer Generator</h1>
+<p class="lead">Standalone version: open this file directly, no terminal needed. Type what you need, and it checks the result before showing it.</p>
+<form class="panel" id="form">
+<label for="req">What do you need?</label>
+<textarea id="req" maxlength="500" required placeholder="Example: Leaderboard banner 728x90 for our winter jacket sale, 30% off until Sunday"></textarea>
+<div class="chips">
+<button class="chip" type="button">Banner 300x250 for a grand opening this Saturday</button>
+<button class="chip" type="button">Welcome email for new gym members</button>
+<button class="chip" type="button">Leaderboard banner 970x250 for a summer sale</button>
+</div>
+<details>
+<summary>More options and API key</summary>
+<div class="grid">
+<div><label for="kind">Type</label><select id="kind"><option value="">Detect from my text</option><option value="banner">Web banner</option><option value="email">HTML email</option></select></div>
+<div><label for="width">Width (px)</label><input id="width" type="number" min="100" max="1200" placeholder="Auto"></div>
+<div><label for="height">Height (px)</label><input id="height" type="number" min="50" max="1200" placeholder="Auto"></div>
+<div><label for="color">Brand color</label><input id="color" type="color" value="#0b7a75"></div>
+<div><label for="button">Button text</label><input id="button" maxlength="24" value="Learn more"></div>
+<div><label for="images">Images</label><select id="images"><option value="">Auto (1 banner, 2 email)</option><option value="0">None</option><option value="1">1 image</option><option value="2">2 images</option></select></div>
+</div>
+<div class="grid">
+<div><label for="headline">Main heading (optional)</label><input id="headline" maxlength="80" placeholder="Written for you if empty"></div>
+<div><label for="sub">Subheading (optional)</label><input id="sub" maxlength="160" placeholder="Written for you if empty"></div>
+</div>
+<label for="files" style="margin-top:12px">Upload images from your computer (up to 2)</label>
+<input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+<div class="thumbs" id="thumbs"></div>
+<p class="note" id="uploadNote">Pictures are resized in your browser. They are never sent to the AI model, only placed into the result.</p>
+<label for="urls" style="margin-top:12px">Or paste image links (one per line)</label>
+<textarea id="urls" rows="2" placeholder="https://example.com/photo1.jpg"></textarea>
+<p class="note">Without links, banners get simple drawn graphics and emails get placeholder images you can swap.</p>
+<label for="key" style="margin-top:16px">Anthropic API key (optional, for real AI output)</label>
+<input id="key" type="password" autocomplete="off" placeholder="sk-ant-...">
+<p class="note">Leave empty for demo mode. If you add a key it is saved only in this browser and sent only to Anthropic. Use this only on your own computer, and don't put a key in a page you publish.</p>
+</details>
+<button class="primary" id="go" type="submit">Generate</button>
+<p class="note" id="mode"></p>
+</form>
+<section class="panel" aria-live="polite">
+<div class="bar">
+<div><div id="status">Nothing generated yet</div><div id="meta"></div><ul id="errors" hidden></ul></div>
+<div><button class="ghost" id="copy" type="button" disabled>Copy HTML</button> <button class="ghost" id="download" type="button" disabled>Download</button></div>
+</div>
+<label class="check" id="hostRow" hidden><input type="checkbox" id="hostPh" checked><span>Email apps block embedded pictures. For emails with uploaded images, Copy and Download use <code>https://your-site.com/image-1.jpg</code> in place of each image. Upload your pictures to a host and put the real links there.</span></label>
+<div class="stage" id="stage"><p class="empty">Your result appears here at its real size.</p></div>
+</section>
+</div>
+<script id="core">
+// ---- core logic (no page access), mirrors the Python backend ----
+const MODEL = "claude-sonnet-5-5";
+const VOID = new Set(["area","base","br","col","embed","hr","img","input","link","meta","source","track","wbr"]);
+const FORBIDDEN = ["script","iframe","object","embed","form","link","meta"];
+const PLACEHOLDER = "https://placehold.co/";
+function resolve(r) {
+  const kind = r.kind || (/\b(e-?mails?|emailers?|newsletters?|mailers?)\b/i.test(r.description) ? "email" : "banner");
+  let { width, height } = r;
+  if (!width || !height) {
+    const m = r.description.match(/(\d{2,4})\s*(?:x|×|by)\s*(\d{2,4})/i);
+    if (m && +m[1] >= 100 && +m[1] <= 1200 && +m[2] >= 50 && +m[2] <= 1200) { width = +m[1]; height = +m[2]; }
+    else [width, height] = kind === "email" ? [600, 400] : [728, 90];
+  }
+  const okSource = (u) => /^https?:\/\/[^\s"'<>]{1,500}$/.test(u) || (u.length <= 2000000 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u));
+  const urls = (r.image_urls || []).filter(okSource).slice(0, 2);
+  let images = r.images === "" || r.images === undefined || r.images === null ? (kind === "email" ? 2 : 1) : +r.images;
+  images = Math.max(images, urls.length);
+  return { ...r, kind, width, height, images, image_urls: urls };
+}
+const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const SYSTEM = {
+  banner: "You are a front-end developer who writes production-ready HTML and CSS banners.\nStructure (required): image(s), a main heading, a subheading below it, then a call-to-action button written as an <a> tag.\nIn a very wide, short banner place the images on the left, the heading and subheading in the middle and the button on the right. Otherwise stack them top to bottom and center them.\nRules:\n- Output only one HTML snippet with inline CSS. No explanations, no markdown.\n- The outer banner element must be exactly the requested width and height in px.\n- Use exactly the requested number of images. For each listed image placeholder (IMAGE_URL_1, IMAGE_URL_2), write that exact word as the src of an <img> tag with alt text; it is replaced later. For any other image, draw a simple inline <svg> graphic in the brand colors. Never invent other image links.\n- Use only HTML and CSS: no JavaScript. Use web-safe fonts with fallbacks.\n- Choose a text color with good contrast against the brand color. Keep all text inside the banner and the whole text under 40 words.\n- Close every tag.",
+  email: "You are a developer who writes HTML emails that work in Gmail and Outlook.\nStructure (required), top to bottom: the requested number of images (side by side when two), a main heading, a subheading below it, one or two short sentences, then one call-to-action button written as a styled <a> tag.\nRules:\n- Output only the HTML. No explanations, no markdown.\n- Use a table-based layout with inline styles. No JavaScript, no <style> blocks, no external stylesheets.\n- Content width must be exactly the requested width in px, centered.\n- For each listed image placeholder (IMAGE_URL_1, IMAGE_URL_2), write that exact word as the src of an <img> tag with alt text; it is replaced later. For any other image use <img src=\"https://placehold.co/WIDTHxHEIGHT\"> sized to fit, with alt text. Never invent other image links.\n- Close every tag."
+};
+const userPrompt = (r) => `Type: ${r.kind}\nSize: ${r.width}x${r.height}\nBrand color: ${r.brand_color}\nButton text: ${r.button_text}\nHeadline: ${r.headline || "(write one)"}\nSubheading: ${r.subheadline || "(write one)"}\nImages: ${r.images}\nImage placeholders: ${r.image_urls.map((_, i) => "IMAGE_URL_" + (i + 1)).join(", ") || "none"}\nDescription: ${r.description}\nCreate it now.`;
+const fixPrompt = (errs) => `Your HTML failed these checks:\n${errs.map((e) => "- " + e).join("\n")}\nFix only these problems, keep everything else, and return the full corrected HTML only.`;
+function cleanHtml(raw) { return raw.trim().replace(/^```[a-zA-Z]*\s*/, "").replace(/\s*```$/, "").trim(); }
+function scan(html) {
+  const errors = [], stack = [], tags = new Set();
+  let imgs = 0, svgs = 0;
+  const re = /<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g;
+  let m;
+  while ((m = re.exec(html))) {
+    const [, closing, tag0, , selfClose] = m, tag = tag0.toLowerCase();
+    if (closing) {
+      if (VOID.has(tag)) continue;
+      const i = stack.lastIndexOf(tag);
+      if (i === -1) errors.push(`Closing tag </${tag}> has no opening tag`);
+      else { while (stack.length - 1 > i) errors.push(`Tag <${stack.pop()}> is not closed`); stack.pop(); }
+    } else {
+      tags.add(tag);
+      if (tag === "img") imgs++;
+      if (tag === "svg") svgs++;
+      if (!VOID.has(tag) && !selfClose) stack.push(tag);
+    }
+  }
+  stack.forEach((t) => errors.push(`Tag <${t}> is not closed`));
+  const nodes = html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").split(/<[^>]*>/).map((t) => t.trim()).filter(Boolean);
+  return { errors: [...new Set(errors)], tags, imgs, svgs, nodes, words: nodes.join(" ").split(/\s+/).filter(Boolean).length };
+}
+function common(html, s, allowed) {
+  const e = [...s.errors];
+  FORBIDDEN.filter((t) => s.tags.has(t)).sort().forEach((t) => e.push(`<${t}> is not allowed`));
+  if (/<[^>]+\son\w+\s*=/i.test(html)) e.push("Inline event handlers (onclick and similar) are not allowed");
+  const urls = [...html.matchAll(/\b(?:src|href)\s*=\s*["']\s*((?:https?:)?\/\/[^"']*)/gi)].map((m) => m[1]);
+  const blocked = urls.filter((u) => !u.startsWith(PLACEHOLDER));
+  if (blocked.length) e.push("External resources are not allowed: " + blocked.slice(0, 3).join(", "));
+  if (html.length > 20000) e.push("HTML is too long");
+  if ((html.match(/<img\b(?![^>]*\balt\s*=\s*["'][^"']+)[^>]*>/gi) || []).length) e.push("Every <img> needs alt text");
+  return e;
+}
+function validate(kind, html, req) {
+  const { width: w, height: h, images, image_urls: allowed } = req;
+  const s = scan(html), e = common(html, s, allowed);
+  const cta = s.tags.has("a") || s.tags.has("button");
+  for (let k = 1; k <= allowed.length; k++) if (!html.includes(`IMAGE_URL_${k}`)) e.push(`Use IMAGE_URL_${k} as the src of an <img> tag for the supplied image ${k}`);
+  if (kind === "banner") {
+    if (!new RegExp(`width\\s*:\\s*${w}px`).test(html)) e.push(`Banner must be exactly ${w}px wide`);
+    if (!new RegExp(`height\\s*:\\s*${h}px`).test(html)) e.push(`Banner must be exactly ${h}px tall`);
+    if (s.imgs + s.svgs < images) e.push(`Banner needs ${images} image(s) (<img> or inline <svg>)`);
+    if (!cta) e.push("Banner needs a call-to-action button (an <a> or <button>)");
+    if (s.nodes.length < 3) e.push("Banner needs a heading, a subheading and a button label as separate text");
+    if (s.words > 60) e.push(`Banner text is too long (${s.words} words, max 60)`);
+  } else {
+    if (!s.tags.has("table")) e.push("Email must use a table-based layout");
+    if (!html.includes("style=")) e.push("Email must use inline styles");
+    if (!new RegExp(`width\\s*[:=]\\s*["']?\\s*${w}`).test(html)) e.push(`Email content must be ${w}px wide`);
+    if (s.imgs < images) e.push(`Email needs ${images} image(s) written as <img> tags`);
+    if (!s.tags.has("a")) e.push("Email needs a call-to-action button written as an <a> tag");
+    if (s.nodes.length < 3 || s.words < 8) e.push("Email needs a heading, a subheading, short body text and a button label");
+  }
+  return e;
+}
+// ---- demo layouts: image(s), heading, subheading, button ----
+const textOn = (c) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#111111" : "#ffffff"; };
+function deriveCopy(desc, headline, sub) {
+  let head = ["", "(write one)"].includes(headline) ? "" : headline.trim();
+  let text = ["", "(write one)"].includes(sub) ? "" : sub.trim();
+  if (!head) {
+    const cleaned = desc.replace(/\b\d{2,4}\s*(?:x|×|by)\s*\d{2,4}\b/gi, "").trim();
+    const i = cleaned.search(/\s*[:;,—–]\s*|\.\s+/);
+    const m = i >= 0 ? cleaned.slice(i).match(/^(\s*[:;,—–]\s*|\.\s+)/)[0] : "";
+    head = i >= 0 ? cleaned.slice(0, i) : cleaned;
+    if (!text && i >= 0) text = cleaned.slice(i + m.length);
+  }
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  return [esc(cap(head.split(/\s+/).slice(0, 8).join(" "))), esc(cap((text || "Find out more below.").split(/\s+/).slice(0, 16).join(" ")))];
+}
+const svgArt = (size, fg, i) => `<svg width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="Decorative graphic" style="flex:none"><rect width="100" height="100" rx="14" fill="${fg}" opacity=".18"/><circle cx="${[36, 62][i % 2]}" cy="40" r="22" fill="${fg}"/><circle cx="${[66, 38][i % 2]}" cy="64" r="24" fill="${fg}" opacity=".55"/></svg>`;
+function bannerHtml(w, h, color, head, sub, cta, images, urls) {
+  const fg = textOn(color), btnFg = fg === "#ffffff" ? color : "#ffffff", wide = w >= 2 * h;
+  let size, hs;
+  if (wide) { size = Math.max(30, Math.min(h - 20, 140)); hs = Math.max(14, Math.min(30, Math.floor(h * 0.24))); }
+  else { const per = Math.max(40, Math.floor((w - 48) / Math.max(images, 1)) - 12); size = Math.max(30, Math.min(Math.floor(h * 0.34), per, 140)); hs = Math.max(15, Math.min(30, Math.floor(Math.min(w / 11, h * 0.11)))); }
+  const ss = Math.max(11, Math.floor(hs * 0.58));
+  const art = Array.from({ length: images }, (_, i) => i < urls.length ? `<img src="${esc(urls[i])}" alt="Banner image ${i + 1}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:8px;flex:none">` : svgArt(size, fg, i)).join("");
+  const gallery = images ? `<div style="display:flex;gap:8px;flex:none;justify-content:center">${art}</div>` : "";
+  const button = `<a href="#" style="flex:none;background:${fg};color:${btnFg};padding:${Math.max(6, Math.floor(ss / 2))}px ${ss + 6}px;border-radius:6px;font-weight:700;font-size:${ss + 1}px;text-decoration:none">${cta}</a>`;
+  const copy = `<div style="font-size:${hs}px;font-weight:700;line-height:1.15">${head}</div><div style="font-size:${ss}px;line-height:1.3;margin-top:4px;opacity:.9">${sub}</div>`;
+  const base = `width:${w}px;height:${h}px;box-sizing:border-box;overflow:hidden;background:${color};color:${fg};font-family:Arial,Helvetica,sans-serif;display:flex;`;
+  return wide ? `<div style="${base}align-items:center;gap:14px;padding:0 16px">${gallery}<div style="flex:1;min-width:0">${copy}</div>${button}</div>`
+    : `<div style="${base}flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 24px;text-align:center">${gallery}<div>${copy}</div>${button}</div>`;
+}
+function emailHtml(w, color, head, sub, cta, images, urls, desc) {
+  const tc = textOn(color), bg = color.slice(1);
+  const pic = (i, pw, ph) => `<img src="${i < urls.length ? esc(urls[i]) : `${PLACEHOLDER}${pw}x${ph}/${bg}/${tc.slice(1)}?text=Image+${i + 1}`}" width="${pw}" height="${ph}" alt="Email image ${i + 1}" style="display:block;width:100%;height:auto;border:0">`;
+  let rows = "";
+  if (images === 1) rows += `<tr><td style="padding:0">${pic(0, w, Math.floor(w * 0.4))}</td></tr>`;
+  else if (images === 2) { const half = Math.floor((w - 8) / 2); rows += `<tr><td style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="50%" style="padding:0 4px 0 0">${pic(0, half, Math.floor(half * 0.7))}</td><td width="50%" style="padding:0 0 0 4px">${pic(1, half, Math.floor(half * 0.7))}</td></tr></table></td></tr>`; }
+  rows += `<tr><td style="padding:28px 28px 8px;font-size:28px;line-height:1.2;font-weight:700;color:#111111">${head}</td></tr><tr><td style="padding:0 28px 12px;font-size:18px;line-height:1.4;color:#444444">${sub}</td></tr><tr><td style="padding:0 28px 20px;font-size:16px;line-height:1.5;color:#555555">${esc(desc.split(/\s+/).filter(Boolean).join(" ").slice(0, 200))}</td></tr><tr><td style="padding:4px 28px 32px"><a href="#" style="display:inline-block;background:${color};color:${tc};padding:14px 28px;border-radius:6px;font-weight:700;font-size:16px;text-decoration:none">${cta}</a></td></tr>`;
+  return `<table role="presentation" width="${w}" cellpadding="0" cellspacing="0" style="width:${w}px;max-width:100%;margin:0 auto;background:#ffffff;font-family:Arial,Helvetica,sans-serif;border-collapse:collapse">${rows}</table>`;
+}
+function demoClient(prompt) {
+  const f = (n) => prompt.match(new RegExp(`^${n}: (.*)$`, "m"))[1].trim();
+  const kind = f("Type"), [w, h] = f("Size").split("x").map(Number), images = +f("Images");
+  const urls = f("Image placeholders").split(",").map((u) => u.trim()).filter((u) => u.startsWith("IMAGE_URL_"));
+  const [head, sub] = deriveCopy(f("Description"), f("Headline"), f("Subheading"));
+  const color = f("Brand color"), cta = esc(f("Button text"));
+  const custom = f("Headline") !== "(write one)" || f("Subheading") !== "(write one)";
+  return kind === "banner" ? bannerHtml(w, h, color, head, sub, cta, images, urls) : emailHtml(w, color, head, sub, cta, images, urls, custom ? f("Description") : "Tap the button below to get started.");
+}
+async function liveClient(key, system, messages) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model: MODEL, max_tokens: 2000, system, messages })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Anthropic API error ${res.status}: ${(data.error && data.error.message) || "request failed"}`);
+  return data.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+}
+const insertImages = (html, sources) => sources.reduce((h, src, i) => h.split(`IMAGE_URL_${i + 1}`).join(src), html);
+async function generate(req, key) {
+  const messages = [{ role: "user", content: userPrompt(req) }];
+  let html = "", errors = [];
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const raw = key ? await liveClient(key, SYSTEM[req.kind], messages) : demoClient(messages[0].content);
+    html = cleanHtml(raw);
+    errors = validate(req.kind, html, req);
+    if (!errors.length) return { html: insertImages(html, req.image_urls), valid: true, attempts: attempt, errors: [] };
+    messages.push({ role: "assistant", content: raw }, { role: "user", content: fixPrompt(errors) });
+  }
+  return { html: insertImages(html, req.image_urls), valid: false, attempts: 3, errors };
+}
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+let lastHtml = "";
+let uploads = [], lastKind = "";
+const SAFE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+async function fileToDataUrl(file) {
+  if (!SAFE_TYPES.includes(file.type)) throw new Error(`${file.name} is not a PNG, JPEG, WebP or GIF image.`);
+  if (file.size > 10 * 1024 * 1024) throw new Error(`${file.name} is larger than 10 MB.`);
+  const bitmap = await createImageBitmap(file);
+  const type = file.type === "image/png" || file.type === "image/gif" ? "image/png" : "image/jpeg";
+  for (const side of [1200, 800, 500]) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL(type, 0.85);
+    if (url.length <= 1900000) return url;
+  }
+  throw new Error(`${file.name} is too large even after resizing.`);
+}
+function renderThumbs() {
+  $("thumbs").replaceChildren(...uploads.map((src, i) => {
+    const box = document.createElement("div"); box.className = "thumb";
+    const img = document.createElement("img"); img.src = src; img.alt = `Uploaded image ${i + 1}`;
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "\u00d7";
+    remove.setAttribute("aria-label", `Remove image ${i + 1}`);
+    remove.addEventListener("click", () => { uploads.splice(i, 1); renderThumbs(); });
+    box.append(img, remove); return box;
+  }));
+  if (!uploads.length) $("files").value = "";
+}
+$("files").addEventListener("change", async (e) => {
+  const files = [...e.target.files]; uploads = [];
+  $("uploadNote").textContent = files.length > 2 ? "Only the first 2 images are used." : "Pictures are resized in your browser. They are never sent to the AI model, only placed into the result.";
+  for (const file of files.slice(0, 2)) {
+    try { uploads.push(await fileToDataUrl(file)); } catch (err) { $("uploadNote").textContent = err.message; }
+  }
+  renderThumbs();
+});
+function exportHtml() {
+  if (lastKind === "email" && $("hostPh").checked) { let n = 0; return lastHtml.replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+/g, () => `https://your-site.com/image-${++n}.jpg`); }
+  return lastHtml;
+}
+function afterResult(kind) { lastKind = kind; $("hostRow").hidden = !(kind === "email" && /data:image\//.test(lastHtml)); }
+
+$("key").value = localStorage.getItem("banner_gen_key") || "";
+const showMode = () => { $("mode").textContent = $("key").value.trim() ? "Live mode: using the Claude API with your key." : "Demo mode: no key entered, so a fixed template is used."; };
+showMode(); $("key").addEventListener("input", showMode);
+document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => { $("req").value = c.textContent; $("req").focus(); }));
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const key = $("key").value.trim();
+  if (key) localStorage.setItem("banner_gen_key", key); else localStorage.removeItem("banner_gen_key");
+  const req = resolve({ description: $("req").value, kind: $("kind").value, width: +$("width").value || 0, height: +$("height").value || 0, brand_color: $("color").value, button_text: $("button").value || "Learn more", images: $("images").value, headline: $("headline").value.trim(), subheadline: $("sub").value.trim(), image_urls: [...uploads, ...$("urls").value.split(/\s+/).filter(Boolean)].slice(0, 2) });
+  $("go").disabled = true; $("go").textContent = "Generating...";
+  $("status").className = ""; $("status").textContent = "Generating and checking..."; $("meta").textContent = ""; $("errors").hidden = true;
+  try {
+    const out = await generate(req, key);
+    lastHtml = out.html;
+    afterResult(req.kind);
+    $("status").className = out.valid ? "ok" : "bad";
+    $("status").textContent = out.valid ? "Passed all checks" : "Some checks failed";
+    $("meta").textContent = `${req.kind === "email" ? "HTML email" : "Web banner"}, ${req.width} x ${req.height}px, ${out.attempts} attempt${out.attempts > 1 ? "s" : ""}`;
+    $("errors").replaceChildren(...out.errors.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+    $("errors").hidden = !out.errors.length;
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", ""); frame.title = "Generated result";
+    frame.width = req.width; frame.height = req.kind === "email" ? Math.max(req.height, 400) : req.height;
+    frame.srcdoc = out.html;
+    $("stage").replaceChildren(frame);
+    $("copy").disabled = $("download").disabled = false;
+  } catch (err) {
+    $("status").className = "bad";
+    $("status").textContent = err instanceof TypeError ? "Could not reach the Anthropic API. Check your internet connection." : err.message;
+  } finally { $("go").disabled = false; $("go").textContent = "Generate"; }
+});
+$("copy").addEventListener("click", async () => { await navigator.clipboard.writeText(exportHtml()); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy HTML", 1500); });
+$("download").addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([exportHtml()], { type: "text/html" })); a.download = "generated.html"; a.click(); URL.revokeObjectURL(a.href); });
+</script>
+</body>
+</html>
